@@ -159,14 +159,16 @@ variable {I Ω : Type} [Fintype I] [DecidableEq I] [Nonempty I] [Fintype Ω]
 
 include hprior
 
-private theorem mem_of_witness {A : I → Type} [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)]
+/-- A fixed game and obedient source outcome attain the operational threshold if every
+exact reproduction admits a deviation reaching the statistical value. -/
+theorem fixedMinimum_eq_of_witness {A : I → Type} [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)]
     (G : Game I Ω A) (σ : Ω → ((i : I) → S i) → Law ((i : I) → A i))
     (hσ : G.Obedient (fun i s => s i) P σ)
     (hw : ∀ τ, Comparison.sameOutcome P Q σ τ → ∃ (i : I) (d : T i → A i → A i),
       Comparison.eta P Q (fun i s => s i) (fun i t => t i) ≤
         G.deviate (fun i t => t i) Q τ i d - G.follow Q τ i) :
-    Comparison.R P Q (fun i s => s i) (fun i t => t i) ∈
-      gameOutcomeMinima P Q (fun i s => s i) (fun i t => t i) := by
+    fixedMinimum G (fun i t => t i) Q (outcome P σ) =
+      Comparison.R P Q (fun i s => s i) (fun i t => t i) := by
   let o (i : I) (s : (j : I) → S j) := s i
   let n (i : I) (t : (j : I) → T j) := t i
   have hr := sharp_tolerance_feasible P Q hprior
@@ -176,11 +178,20 @@ private theorem mem_of_witness {A : I → Type} [∀ i, Fintype (A i)] [∀ i, N
   have hs : Comparison.sameOutcome P Q σ τ := fun ω a => congrFun (congrFun hτ ω) a
   obtain ⟨i, d, hgain⟩ := hw τ hs
   have ht := minimum_mem G P Q o n σ hσ
-  have heq : fixedMinimum G n Q (outcome P σ) = Comparison.R P Q o n := le_antisymm
-    (upper_of_operational P Q o n hr ht)
+  exact le_antisymm (upper_of_operational P Q o n hr ht)
     ((operational_eq_statistical P Q hprior).le.trans (hgain.trans
       ((gain_le_maximum G n Q τ i d).trans hmin.le)))
-  exact heq ▸ ht
+
+private theorem mem_of_witness {A : I → Type} [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)]
+    (G : Game I Ω A) (σ : Ω → ((i : I) → S i) → Law ((i : I) → A i))
+    (hσ : G.Obedient (fun i s => s i) P σ)
+    (hw : ∀ τ, Comparison.sameOutcome P Q σ τ → ∃ (i : I) (d : T i → A i → A i),
+      Comparison.eta P Q (fun i s => s i) (fun i t => t i) ≤
+        G.deviate (fun i t => t i) Q τ i d - G.follow Q τ i) :
+    Comparison.R P Q (fun i s => s i) (fun i t => t i) ∈
+      gameOutcomeMinima P Q (fun i s => s i) (fun i t => t i) := by
+  rw [← fixedMinimum_eq_of_witness P Q hprior G σ hσ hw]
+  exact minimum_mem G P Q _ _ σ hσ
 
 /-- The supremum over all source BCE outcomes and finite games is attained. Each value
 in this set is itself a minimum over normalized, exact-outcome target reproductions. -/
