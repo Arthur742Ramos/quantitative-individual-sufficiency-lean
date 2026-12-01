@@ -1,6 +1,6 @@
 name = "quantitative-individual-sufficiency"
 version = "0.1.0"
-defaultTargets = ["QIS"]
+defaultTargets = ["QIS", "Solution"]
 
 [leanOptions]
 autoImplicit = false
@@ -12,3 +12,9 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "QIS"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

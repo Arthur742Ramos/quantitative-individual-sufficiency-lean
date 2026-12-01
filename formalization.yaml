@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: Quantitative individual sufficiency and Bayes correlated equilibrium
+  description: >-
+    Two finite information structures share the same prior on payoff states. A mediator
+    must reproduce a source Bayes correlated equilibrium's joint state–action law exactly
+    under the target structure. We prove that the worst necessary incentive tolerance over
+    all games with payoffs in [0,1] equals a finite statistical optimization over one common
+    coupling and a private simulation kernel for each player. This cost lies between one half
+    and one times the optimized expected posterior total variation, with both constants
+    sharp. For at least two players, a finite game with polynomially many actions per player
+    attains the cost. We also bound the cost of combining independent information structures.
+  authors: [Arthur Freitas Ramos]
+  responsible_maintainers: [Arthur Freitas Ramos]
+  license: Apache-2.0
+
+classification:
+  arxiv: [econ.TH]
+  msc2020: [91A27, 91A10]
+
+sources:
+  - title: Quantitative individual sufficiency and exact-outcome regret in finite games
+    type: original-proof
+    relationship: other
+    note: The five quantitative statements and their substantive proofs are developed in this repository.
+  - title: Bayes correlated equilibrium and the comparison of information structures in games
+    authors: [Dirk Bergemann, Stephen Morris]
+    id: "https://doi.org/10.3982/TE1808"
+    type: article
+    relationship: background
+    location: Theoretical Economics 11 (2016), 487–522
+    note: Introduces the qualitative individual-sufficiency order, its equilibrium interpretation and an approximate formulation.
+  - title: A Strategic Topology on Information Structures
+    authors: [Dirk Bergemann, Stephen Morris, Rafael Veiel]
+    id: "https://arxiv.org/abs/2411.09149v1"
+    type: preprint
+    relationship: background
+    note: Studies continuity of equilibrium outcomes under changes of information.
+
+related_formalizations:
+  - id: "https://palomar-registry.org/entry?id=PALOMAR-2026-10-02-000007&version=1"
+    relationship: other
+    note: >-
+      Arthur Freitas Ramos, David Barros Hulak and Ruy Jose Guerra Barretto de Queiroz formalized
+      the finite qualitative information-expansion characterization of Bayes correlated equilibrium.
+      The present project defines its own finite probability and game objects and imports Mathlib.
+
+status:
+  scope: >-
+    Finite state, signal, player and action sets with a common prior, at least one player,
+    nonempty private signal and action sets, and payoffs in [0,1]. Deviations use only a
+    player's own target signal and recommendation. Null observations admit arbitrary normalized
+    fallbacks. Polynomial attainment assumes at least two players. The product theorem assumes
+    independent factor laws in each structure. Each statement is over real-valued probabilities.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6.2 Astra"]
+      framework: OpenAI Codex and Lean 4
+      tool_setup: Proof construction and review used Lean, Mathlib, source audits and exact finite examples.
+  notes: >-
+    Codex assisted with mathematical analysis, Lean implementation and verification.
+    The separate Python checks use exact rational arithmetic for finite instances. Their
+    implementation is outside the Lean proof.
+review:
+  status: Project-level automated checks and separate computational review
+  notes: >-
+    The substantive Lean development was rebuilt with warnings treated as errors. The
+    repository includes an axiom audit, exact rational certificates and enumerated deviation
+    controls. These statements describe checks performed by the project.
+
+fidelity:
+  divergences: >-
+    The source article gives qualitative and approximate comparisons of information. The
+    registered predecessor concerns the finite information-expansion characterization. The
+    quantitative exact-outcome equality, constants, finite witness and independent-product
+    bounds are stated independently here.
+
+alignment:
+  namespace: QIS.Palomar
+  statements:
+    - {source: "Operational comparison", lean: QIS.Palomar.exactComparison, module: Solution, status: proved}
+    - {source: "Posterior discrepancy", lean: QIS.Palomar.posteriorBounds, module: Solution, status: proved}
+    - {source: "Sharpness in a Bernoulli family", lean: QIS.Palomar.bernoulliValues, module: Solution, status: proved}
+    - {source: "Polynomial finite attainment", lean: QIS.Palomar.polynomialAttainment, module: Solution, status: proved}
+    - {source: "Independent products", lean: QIS.Palomar.independentProduct, module: Solution, status: proved}
