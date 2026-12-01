@@ -21,4 +21,6 @@ run_cmd
           checked := checked + 1
   unless modules.contains `QIS.PolynomialWitness do
     throwError "The public entry point does not import the polynomial witness"
+  unless (env.getModuleIdx? `QIS.IndependentProducts).isSome && modules.contains `QIS.IndependentProduct.Examples do
+    throwError "The public entry point does not reach the independent-product results"
   logInfo m!"Checked the axiom dependencies of {checked} declarations in {modules.toList.length} project modules."
