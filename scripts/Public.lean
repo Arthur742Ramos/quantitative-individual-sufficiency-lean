@@ -16,6 +16,14 @@ open QIS
 #check Regret.fixedMinimum_attained
 #check Regret.R_eq_sup_min
 #check Regret.R_isGreatest_curveDifferences
+#check AffineVerification.pairEquiv
+#check AffineVerification.adaptive_bound
+#check PolynomialParameters.cyclicVerifier_isCycle
+#check PolynomialParameters.tagCount_spec
+#check PolynomialGame.source_obedient
+#check PolynomialGame.realizes_gain
+#check PolynomialGame.field_attains
+#check exact_polynomial_attainment
 #check Elicitation.attaining_certificate
 #check SingleAgent.attaining_certificate_of_equiv
 #check Sharpness.lower_constant_sharp
@@ -38,3 +46,24 @@ example (f : Law (Bool × Unit)) :
   obtain ⟨hR,_,hδ⟩ := Sharpness.bernoulli_values (1/4) (by norm_num) f
   rw [hR,hδ]
   norm_num
+
+/-- A two-player model with two source and three target signals uses 384 actions per player. -/
+example (i : Bool) : Fintype.card (PolynomialGame.Action (fun _ : Bool ↦ Fin 2)
+    (fun _ : Bool ↦ Fin 3) (Fin 4) i) = 384 := by
+  rw [PolynomialGame.card_action]
+  norm_num
+
+example : PolynomialParameters.tagCount (fun _ : Bool ↦ Fin 2) (fun _ : Bool ↦ Fin 3) = 4 := by
+  norm_num [PolynomialParameters.tagCount, PolynomialParameters.bound, Nat.clog_of_two_le]
+
+/-- An observation of a label twice does not determine both affine coefficients. -/
+example : ¬ Function.Injective (fun k : AffineVerification.Seed (ZMod 2) ↦
+    (AffineVerification.eval k 0, AffineVerification.eval k 0)) := by
+  intro h
+  have he := @h (0,0) (1,0) (by simp [AffineVerification.eval])
+  exact zero_ne_one (congrArg Prod.fst he)
+
+/-- A singleton player set cannot supply a foreign verifier. -/
+example : ¬ ∃ perm : Equiv.Perm Unit, ∀ i, perm i ≠ i := by
+  rintro ⟨perm,h⟩
+  exact h () (Subsingleton.elim _ _)

@@ -2,7 +2,7 @@ module
 
 public import QIS.Authentication
 public import QIS.Duality
-public import QIS.Pushforward
+public import QIS.ReportedOutcome
 
 /-! The finite authenticated game, the actual source law of its full action profile, and
 the induced coupling of every exact target reproducer. -/
@@ -82,39 +82,8 @@ theorem utility_deviate (v : (i : I) → Ω → Profile S → T i → ℝ) (z₀
 /-- The exact target distribution of reports and signals projected from the recommendations. -/
 def reportedCoupling (P : Information Ω (Profile S)) (Q : Information Ω (Profile T))
     (z₀ : (i : I) → S i → T i) (τ : Ω → Profile T → Law (Profile (Action S T N)))
-    (he : Comparison.sameOutcome P Q (sourceRule z₀) τ) : Coupling P Q where
-  weight ω s t := Q.weight ω t * pushWeight (τ ω t).weight reports s
-  nonneg ω s t := mul_nonneg (Q.nonneg ω t) ((push (τ ω t) reports).nonneg s)
-  right ω t := by
-    rw [← Finset.mul_sum]
-    have h := (push (τ ω t) reports).sum_one
-    change _ * mass _ = _
-    rw [show mass (pushWeight (τ ω t).weight reports) = 1 from h,mul_one]
-  left ω s := by
-    classical
-    have hf (a : Profile (Action S T N)) :
-        (∑ t, if reports a = s then Q.weight ω t * τ ω t a else 0) =
-        ∑ u, if reports a = s then P.weight ω u * sourceRule z₀ ω u a else 0 := by
-      by_cases h : reports a = s
-      · simpa only [h,↓reduceIte] using he ω a
-      · simp only [h, ↓reduceIte,Finset.sum_const_zero]
-    calc
-      _ = ∑ a, ∑ t, if reports a = s then Q.weight ω t * τ ω t a else 0 := by
-        simp only [pushWeight, Finset.mul_sum, mul_ite, mul_zero]
-        exact Finset.sum_comm
-      _ = ∑ u, P.weight ω u * Rows.expected (sourceRule (N := N) z₀ ω u) (fun a ↦ if reports a = s then 1 else 0) := by
-        simp_rw [hf]
-        rw [Finset.sum_comm]
-        simp only [Rows.expected, Finset.mul_sum, mul_ite, mul_one, mul_zero]
-      _ = _ := by
-        have hex (u : Profile S) :
-            Rows.expected (sourceRule (N := N) z₀ ω u) (fun a ↦ if reports a = s then 1 else 0) =
-              if u = s then 1 else 0 := by
-          rw [sourceRule,expected_push]
-          change (∑ K : Profile (Key S N), (uniform : Law (Profile (Key S N))) K *
-            (if u = s then 1 else 0)) = _
-          rw [← Finset.sum_mul, show (∑ K, (uniform : Law (Profile (Key S N))) K) = 1 from uniform.sum_one,one_mul]
-        simp only [hex,mul_ite,mul_one,mul_zero, Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+    (he : Comparison.sameOutcome P Q (sourceRule z₀) τ) : Coupling P Q :=
+  ReportedOutcome.coupling reports (advice z₀) (reports_advice z₀) P Q τ he
 
 /-- Homogeneity moves the conditional verification inequality to arbitrary finite weights. -/
 private theorem raw_verification {X R Z H : Type*} [Fintype X] [Fintype R] [DecidableEq R]
@@ -157,18 +126,16 @@ private theorem average_advice (z₀ : (i : I) → S i → T i) (w : Ω × Profi
     (u : Ω × Profile S → Profile (Action S T N) → ℝ) :
     (∑ x, w x * Rows.expected (sourceRule (N := N) z₀ x.1 x.2) (u x)) =
        (∑ K : Profile (Key S N), ∑ x, w x * u x (advice z₀ x.2 K)) /
-         Fintype.card (Profile (Key S N)) := by
-  classical
-  simp only [sourceRule,expected_push,expected_uniform,Function.comp_apply, ← mul_div_assoc,
-    Finset.mul_sum, ← Finset.sum_div]
-  rw [Finset.sum_comm]
+         Fintype.card (Profile (Key S N)) :=
+  ReportedOutcome.average (advice (N := N) z₀) (fun x : Ω × Profile S ↦ x.2) w u
 
 /-- Signal-row mass applies the same weight to the genuine and every claimed report. -/
 def rowWeight (P : Information Ω (Profile S)) (i : I) (r : S i) (x : Ω × Profile S) : ℝ :=
   @ite ℝ (x.2 i = r) (Classical.propDecidable _) (P.weight x.1 x.2) 0
 
 omit [∀ i, Fintype (T i)] [∀ i, DecidableEq (S i)] in
-private theorem weighted_true (P : Information Ω (Profile S)) (i : I) (r : S i)
+/-- A truthful report has the original weighted row value, also at null observations. -/
+theorem weighted_true (P : Information Ω (Profile S)) (i : I) (r : S i)
     (v : Ω → Profile S → T i → ℝ) (z : T i) :
     (∑ x, rowWeight P i r x * v x.1 (Function.update x.2 i r) z) =
       Duality.sourceRowValue P (fun s ↦ s i) (fun y ↦ v y.1 y.2.1 y.2.2) r z := by
@@ -231,49 +198,6 @@ theorem source_obedient (P : Information Ω (Profile S))
   rw [split_table_sum,split_table_sum]
   exact Finset.sum_le_sum fun h _ ↦ hsum h
 
-/-- An exact target never draws an action outside the support of the old authenticated
-recommendations, even when either state--signal law has null rows. -/
-private theorem target_support (P : Information Ω (Profile S)) (Q : Information Ω (Profile T))
-    (z₀ : (i : I) → S i → T i) (τ : Ω → Profile T → Law (Profile (Action S T N)))
-    (he : Comparison.sameOutcome P Q (sourceRule z₀) τ)
-    (ω : Ω) (t : Profile T) (a : Profile (Action S T N)) (hw : Q.weight ω t * τ ω t a ≠ 0) :
-    ∃ s K, advice z₀ s K = a := by
-  classical
-  by_contra! h
-  have hi (s : Profile S) : sourceRule (N := N) z₀ ω s a = 0 := by
-    change pushWeight uniform.weight (advice z₀ s) a = 0
-    simp [pushWeight,h s]
-  have hz := he ω a
-  simp only [hi,mul_zero,Finset.sum_const_zero] at hz
-  exact hw ((Finset.sum_eq_zero_iff_of_nonneg fun t _ ↦
-    mul_nonneg (Q.nonneg ω t) ((τ ω t).nonneg a)).mp hz t (Finset.mem_univ t))
-
-private theorem payoff_congr {X Y A : Type} [Fintype X] [Fintype Y] [Fintype A]
-    (P : Information X Y) (σ : X → Y → Law A) (u v : X → Y → A → ℝ)
-    (h : ∀ x y a, P.weight x y * σ x y a ≠ 0 → u x y a = v x y a) :
-    payoff P σ u = payoff P σ v := by
-  simp only [payoff,Rows.expected,Finset.mul_sum,← mul_assoc]
-  apply Finset.sum_congr rfl; intro x _
-  apply Finset.sum_congr rfl; intro y _
-  apply Finset.sum_congr rfl; intro a _
-  by_cases hz : P.weight x y * σ x y a = 0
-  · simp only [hz,zero_mul]
-  · rw [h x y a hz]
-
-private theorem reported_integral (P : Information Ω (Profile S)) (Q : Information Ω (Profile T))
-    (z₀ : (i : I) → S i → T i) (τ : Ω → Profile T → Law (Profile (Action S T N)))
-    (he : Comparison.sameOutcome P Q (sourceRule z₀) τ) (v : Ω → Profile S → Profile T → ℝ) :
-    (∑ ω, ∑ s, ∑ t, (reportedCoupling P Q z₀ τ he).weight ω s t * v ω s t) =
-      payoff Q τ (fun ω t a ↦ v ω (reports a) t) := by
-  classical
-  apply Finset.sum_congr rfl; intro ω _
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl; intro t _
-  change (∑ s, Q.weight ω t * pushWeight (τ ω t).weight reports s * v ω s t) = _
-  simp only [mul_assoc,← Finset.mul_sum]
-  rw [sum_push]
-  rfl
-
 /-- Switch only the decision to the observed private target signal. -/
 def switch {i : I} (t : T i) (a : Action S T N i) : Action S T N i :=
   (switchDecision t a.1,a.2)
@@ -288,22 +212,12 @@ theorem realizes_gain (P : Information Ω (Profile S)) (Q : Information Ω (Prof
       (game ver hne v hv).follow Q τ i =
       Duality.decisionGain (reportedCoupling P Q z₀ τ he) (fun s ↦ s i) (fun t ↦ t i)
         (fun y ↦ v i y.1 y.2.1 y.2.2) (z₀ i) := by
-  classical
-  let C := reportedCoupling P Q z₀ τ he
-  have hid : (game ver hne v hv).follow Q τ i =
-      payoff Q τ (fun ω _ a ↦ v i ω (reports a) (z₀ i ((reports a) i))) := by
-    apply payoff_congr; intro ω t a ha
-    obtain ⟨s,K,rfl⟩ := target_support P Q z₀ τ he ω t a ha
+  apply ReportedOutcome.gain reports (advice z₀) (reports_advice z₀) P Q τ he
+  · intro ω _ s K
     exact utility_advice ver hne v z₀ ω s K i
-  have hdev : (game ver hne v hv).deviate (fun j t ↦ t j) Q τ i switch =
-      payoff Q τ (fun ω t a ↦ v i ω (reports a) (t i)) := by
-    apply payoff_congr; intro ω t a ha
-    obtain ⟨s,K,rfl⟩ := target_support P Q z₀ τ he ω t a ha
+  · intro ω t s K
     change utility ver hne v i ω (Function.update (advice z₀ s K) i
       (switch (t i) (advice z₀ s K i))) = _
     simp [utility_deviate,switch,switchDecision,advice,taggedPayoff,Function.update_eq_self]
-  rw [hdev,hid,← reported_integral P Q z₀ τ he (fun ω s t ↦ v i ω s (t i)),
-    ← reported_integral P Q z₀ τ he (fun ω s _ ↦ v i ω s (z₀ i (s i)))]
-  simp only [Duality.decisionGain,← Finset.sum_mul,Coupling.left]
 
 end QIS.Elicitation
