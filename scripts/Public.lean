@@ -67,3 +67,27 @@ example : ¬ Function.Injective (fun k : AffineVerification.Seed (ZMod 2) ↦
 example : ¬ ∃ perm : Equiv.Perm Unit, ∀ i, perm i ≠ i := by
   rintro ⟨perm,h⟩
   exact h () (Subsingleton.elim _ _)
+
+section IndependentProducts
+open QIS.IndependentProduct
+
+#check product_player_bound
+#check left_player_bound
+#check right_player_bound
+#check eta_product_bounds
+#check operational_product_bounds
+#check identical_factor
+#check deterministic_value
+#check FairBits.factor_value
+#check FairBits.same_player
+#check FairBits.different_players
+
+example : ¬ value (productInfo FairBits.oldBits FairBits.oldBits)
+    (productInfo (FairBits.newBits false) (FairBits.newBits false)) ≤ 1/2 := by
+  rw [FairBits.same_player]; norm_num
+
+example : ¬ value (productInfo FairBits.oldBits FairBits.oldBits)
+    (productInfo (FairBits.newBits false) (FairBits.newBits true)) = 3/4 := by
+  rw [FairBits.different_players]; norm_num
+
+end IndependentProducts
