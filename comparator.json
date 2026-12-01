@@ -1,0 +1,18 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "QIS.Palomar.exactComparison",
+    "QIS.Palomar.posteriorBounds",
+    "QIS.Palomar.bernoulliValues",
+    "QIS.Palomar.polynomialAttainment",
+    "QIS.Palomar.independentProduct"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
